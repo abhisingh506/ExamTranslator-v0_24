@@ -1,0 +1,123 @@
+name: Build Demo APK
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      vosk_model:
+        description: 'English speech model (A/B test: build one APK per model, compare End→Voice and text in the admin panel)'
+        type: choice
+        default: vosk-model-small-en-us-0.15
+        options:
+          - vosk-model-small-en-us-0.15      # 40 MB  — v0.9 default, US accent
+          - vosk-model-small-en-in-0.4       # 36 MB  — Indian English
+          - vosk-model-en-us-0.22-lgraph     # 128 MB — more accurate, bigger APK, slower first start
+      endpoint:
+        description: 'How long Vosk waits in silence before it ends a sentence (ASR wait). fast/faster = translation starts sooner, but long pauses may split a sentence'
+        type: choice
+        default: default
+        options:
+          - default    # model's own rules: 0.5 s (confident) / 1.0 s / 2.0 s
+          - fast       # 0.3 / 0.6 / 1.2 s
+          - faster     # 0.25 / 0.45 / 0.9 s
+
+env:
+  # Run workflow -> choose a model; on push: repo variable VOSK_MODEL, else the small US model
+  VOSK_MODEL: ${{ inputs.vosk_model || vars.VOSK_MODEL || 'vosk-model-small-en-us-0.15' }}
+  VOSK_ENDPOINT: ${{ inputs.endpoint || vars.VOSK_ENDPOINT || 'default' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # needed to create the Release with the APK
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Gradle 8.7
+        run: |
+          cd /tmp
+          wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip -q gradle-8.7-bin.zip -d $HOME/gradle
+          echo "$HOME/gradle/gradle-8.7/bin" >> $GITHUB_PATH
+
+      - name: Android SDK setup
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $SDKM --licenses > /dev/null || true
+          $SDKM "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Download Vosk English model (offline speech-to-text)
+        run: |
+          echo "Model: $VOSK_MODEL"
+          ASSETS=$GITHUB_WORKSPACE/app/src/main/assets
+          mkdir -p $ASSETS
+          cd /tmp
+          wget -q https://alphacephei.com/vosk/models/$VOSK_MODEL.zip
+          unzip -q $VOSK_MODEL.zip
+          rm -rf $ASSETS/model-en-us
+          mv $VOSK_MODEL $ASSETS/model-en-us
+          TAG="$VOSK_MODEL"
+          # Endpoint profile: Vosk reads its end-of-sentence silence rules from conf/model.conf
+          # (Kaldi rule2 = confident sentence end, rule3 = normal, rule4 = any)
+          CONF=$ASSETS/model-en-us/conf/model.conf
+          case "$VOSK_ENDPOINT" in
+            fast)   R2=0.3;  R3=0.6;  R4=1.2 ;;
+            faster) R2=0.25; R3=0.45; R4=0.9 ;;
+            *)      R2= ;;
+          esac
+          if [ -n "$R2" ]; then
+            if [ -f "$CONF" ]; then
+              sed -i '/--endpoint.rule[234].min-trailing-silence/d' "$CONF"
+              sed -i -e '$a\' "$CONF"
+              printf -- '--endpoint.rule2.min-trailing-silence=%s\n--endpoint.rule3.min-trailing-silence=%s\n--endpoint.rule4.min-trailing-silence=%s\n' $R2 $R3 $R4 >> "$CONF"
+              TAG="$VOSK_MODEL+$VOSK_ENDPOINT"
+            else
+              echo "::warning::$VOSK_MODEL has no conf/model.conf — endpoint profile '$VOSK_ENDPOINT' NOT applied"
+            fi
+          fi
+          echo "--- conf/model.conf"; cat "$CONF" 2>/dev/null || true
+          # uuid: a new name makes the app unpack the new model; it is also reported to the admin panel
+          echo "$TAG" > $ASSETS/model-en-us/uuid
+          ls $ASSETS/model-en-us
+
+      - name: Build debug APK
+        # Set repo variable API_BASE_URL (Settings > Secrets and variables > Actions > Variables)
+        # e.g. http://192.168.1.10:8080/  — can also be changed in the app's Login screen.
+        run: gradle assembleDebug --no-daemon --stacktrace -PAPI_BASE_URL="${{ vars.API_BASE_URL || 'https://api.vtaai.in/' }}"
+
+      # Releases do NOT count against the Actions artifact storage quota
+      # ("Artifact storage quota has been hit"). APK: repo page -> Releases.
+      - name: Publish APK as a Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          TAG="v${VER}-run${{ github.run_number }}-${{ github.run_attempt }}"
+          APK="ExamTranslator-${VER}-${VOSK_MODEL}-${VOSK_ENDPOINT}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          ls -la "$APK"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --target "${{ github.sha }}" \
+              --title "ExamTranslator $VER (run ${{ github.run_number }})" \
+              --notes "Speech model: ${VOSK_MODEL}, endpoint: ${VOSK_ENDPOINT}, commit ${{ github.sha }}" \
+              --prerelease
+          fi
+          echo "### APK ready: Releases -> $TAG -> $APK" >> $GITHUB_STEP_SUMMARY
+
+      # Backup copy as an artifact. Never fails the build (quota full = skipped), kept 3 days only.
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: ExamTranslatorDemo-${{ env.VOSK_MODEL }}-${{ env.VOSK_ENDPOINT }}
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3

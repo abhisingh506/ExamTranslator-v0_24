@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam Translator Admin</title>
+<link rel="icon" href="data:,">
+<style>
+  /* v0.14: one font per language, shipped with the server (/fonts) so every computer shows the same thing.
+     Before, Arabic and Urdu shared one font list: Windows (no Noto fonts) drew Urdu in Arabic Naskh style,
+     and computers that only had the Urdu font drew Arabic in Urdu Nastaliq style. */
+  @font-face{font-family:"ET Urdu";font-weight:400;font-display:swap;src:url("/fonts/noto-nastaliq-urdu-arabic-400-normal.woff2") format("woff2")}
+  @font-face{font-family:"ET Urdu";font-weight:600;font-display:swap;src:url("/fonts/noto-nastaliq-urdu-arabic-600-normal.woff2") format("woff2")}
+  @font-face{font-family:"ET Arabic";font-weight:400;font-display:swap;src:url("/fonts/noto-naskh-arabic-arabic-400-normal.woff2") format("woff2")}
+  @font-face{font-family:"ET Arabic";font-weight:600;font-display:swap;src:url("/fonts/noto-naskh-arabic-arabic-600-normal.woff2") format("woff2")}
+  @font-face{font-family:"ET Malayalam";font-weight:400;font-display:swap;src:url("/fonts/noto-sans-malayalam-malayalam-400-normal.woff2") format("woff2")}
+  @font-face{font-family:"ET Malayalam";font-weight:600;font-display:swap;src:url("/fonts/noto-sans-malayalam-malayalam-600-normal.woff2") format("woff2")}
+  :root{
+    --brand:#1B6E5A; --brand-dark:#14533f; --brand-light:#E6F2EE;
+    --bg:#F4F6F5; --card:#fff; --text:#1d2421; --muted:#66706b; --line:#E2E7E4;
+    --red:#B3261E; --red-light:#FBEAE9; --amber:#9A6700; --amber-light:#FFF4D6; --blue:#1F5FBF;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{background:var(--brand);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  header h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
+  header .sub{opacity:.8;font-size:12px}
+  .grow{flex:1}
+  .stats{display:flex;gap:8px;flex-wrap:wrap}
+  .stat{background:rgba(255,255,255,.14);border-radius:8px;padding:6px 10px;font-size:12px}
+  .stat b{font-size:15px;margin-right:4px}
+  main{max-width:1200px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .card-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .card-h h2{margin:0;font-size:15px}
+  .card-h .hint{color:var(--muted);font-size:12px}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:760px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600;background:#FAFBFA}
+  tr:last-child td{border-bottom:0}
+  .dname{font-weight:600}
+  .small{font-size:12px;color:var(--muted)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .on{background:#1e9e5a}.off{background:#b8bfbb}
+  .badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  .b-active{background:var(--brand-light);color:var(--brand-dark)}
+  .b-idle{background:#EEF0EF;color:var(--muted)}
+  .b-lang{background:#E8EFFB;color:var(--blue)}
+  button{font:inherit;border-radius:8px;border:1px solid transparent;padding:7px 12px;cursor:pointer;font-weight:600}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btn{background:var(--brand);color:#fff}
+  .btn:hover:not(:disabled){background:var(--brand-dark)}
+  .btn-red{background:var(--red);color:#fff}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--text)}
+  .btn-ghost:hover:not(:disabled){background:#F4F6F5}
+  .btn-white{background:#fff;color:var(--brand)}
+  .btn-outline-white{background:transparent;border-color:rgba(255,255,255,.7);color:#fff}
+  .icon{padding:5px 8px;font-weight:500;font-size:12px}
+  .actions{display:flex;gap:6px;flex-wrap:nowrap}
+  select,input{font:inherit;padding:7px 9px;border:1px solid #CBD3CF;border-radius:8px;background:#fff;color:var(--text);min-width:0}
+  select:focus,input:focus{outline:2px solid var(--brand-light);border-color:var(--brand)}
+  form.cand{display:grid;grid-template-columns:2fr 1.4fr 1.2fr 1.1fr auto auto;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);align-items:end}
+  label{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+  .err{color:var(--red);font-size:11.5px;min-height:14px;font-weight:500}
+  .empty{padding:22px 16px;color:var(--muted);text-align:center}
+  .timer{font-variant-numeric:tabular-nums}
+  #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d2421;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
+  #toast.show{opacity:1}#toast.bad{background:var(--red)}
+  .conn{font-size:12px;opacity:.85}
+  .pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .pager .grow{flex:1}
+  .pager button{padding:4px 10px;font-size:12px;font-weight:600;min-width:32px}
+  .pager button.cur,.pager button.cur:hover:not(:disabled){background:var(--brand);color:#fff;border-color:var(--brand)}
+  .pager select{padding:3px 6px;font-size:12px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
+  .filters select{padding:5px 8px;font-size:12.5px;max-width:220px}
+  .b-text{background:#F1ECFB;color:#5B3BA8}
+  .b-audio{background:#FFF0E3;color:#9A4A00}
+  .num0{color:#b8bfbb}
+  tr.clickable{cursor:pointer}
+  tr.clickable:hover td{background:#FAFBFA}
+  dialog{border:0;border-radius:14px;padding:0;width:min(980px,96vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.25);color:var(--text)}
+  dialog::backdrop{background:rgba(20,30,26,.45)}
+  .dlg{display:flex;flex-direction:column;max-height:92vh}
+  .dlg-h{background:var(--brand);color:#fff;padding:14px 18px;display:flex;gap:12px;align-items:flex-start}
+  .dlg-h h3{margin:0;font-size:16px}
+  .dlg-h .sub{font-size:12px;opacity:.85;margin-top:2px}
+  .dlg-b{overflow:auto;padding:14px 18px 18px;display:grid;gap:14px}
+  .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .meta div{background:#F7F9F8;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .meta b{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .sec-h{display:flex;align-items:center;gap:8px;font-weight:650;font-size:14px}
+  .sec-h .small{font-weight:400}
+  .audio-list{display:grid;gap:8px}
+  .audio-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .audio-row audio{width:100%;height:36px}
+  /* v0.20: English (heard) + translated voice (spoken) of the same part, one above the other */
+  .audio-part{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:6px}
+  .audio-part .ph{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .audio-part .ph .grow{flex:1}
+  .audio-track{display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:center}
+  .audio-track audio{width:100%;height:34px}
+  .audio-track .dl{text-decoration:none;border:1px solid var(--line);border-radius:8px}
+  .trk{font-size:12px;font-weight:650;display:flex;gap:6px;align-items:center}
+  .trk .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .trk.en .dot{background:#6b7a73} .trk.tr .dot{background:var(--brand)}
+  .trk-miss{font-size:12px;color:var(--muted);background:#F7F9F8;border:1px dashed var(--line);border-radius:8px;padding:7px 10px}
+  .trk-miss.warn{color:#6B4E00;background:var(--amber-light);border-color:#f0dca0}
+  .pl{border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:600;cursor:pointer;margin-top:5px;color:var(--brand-dark);font-family:system-ui,sans-serif;line-height:1.6;direction:ltr}
+  .pl.en{color:#3a4440}
+  .pl:hover:not(:disabled){background:var(--brand-light)}
+  .pl:disabled{opacity:.35;cursor:default}
+  .pl.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .line.playing{background:#F2FAF6}
+  .tr .pl{display:inline-block}
+  .lines{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .line{display:grid;grid-template-columns:78px 1fr 1fr 150px;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line)}
+  .line.clip{border-top:2px solid #CFE3DC}
+  .line .raw{display:block;font-size:11.5px;color:var(--muted);font-style:italic;margin-top:2px}
+  .line .lt{display:grid;gap:3px;align-content:start;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .cliptag{display:block;font-size:10px;color:var(--brand);font-weight:700;letter-spacing:.3px;margin-top:2px}
+  .chip{display:inline-block;padding:1px 7px;border-radius:6px;font-weight:700;font-size:12px;background:#EEF0EF;color:var(--text);width:max-content}
+  .chip.ok{background:var(--brand-light);color:var(--brand-dark)} .chip.warn{background:#FFF4D6;color:#6B4E00} .chip.bad{background:#FDE8E8;color:#A12020}
+  .lat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+  .lat>div{background:#F7F9F8;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .lat b{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .lat .big{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+  .lat .delay{display:flex;gap:6px;align-items:center;margin-top:4px}
+  .lat .delay input{width:84px;padding:5px 7px}
+  .lat .delay button{padding:5px 10px;font-size:12px}
+  .legend{font-size:11.5px;color:var(--muted);margin-top:6px}
+  form.gloss{display:grid;grid-template-columns:1.3fr 1.6fr 1.2fr 1.4fr auto auto;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);align-items:end}
+  .warnline{display:block;font-size:11.5px;color:#A12020;font-weight:600;margin-top:2px}
+  .warnline.weak{color:#6B4E00}
+  .heard{display:inline-block;background:#EEF0EF;border-radius:6px;padding:1px 7px;margin:1px 3px 1px 0;font-size:12px}
+  .line:last-child{border-bottom:0}
+  .line .t{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
+  .line .en{color:#3a4440}
+  .line .tr{font-weight:600;color:var(--brand-dark)}
+  .line .tr.none{color:var(--muted);font-weight:400;font-style:italic}
+  .line .tr.rtl{direction:rtl;text-align:right}
+  /* translated text (.tx) by language — Urdu = Nastaliq, Arabic = Naskh; the lang attribute picks the rule */
+  .tx[lang="ur"]{font-family:"ET Urdu","Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Urdu Typesetting",serif;font-size:16px;line-height:2.5}
+  .tx[lang="ar"]{font-family:"ET Arabic","Noto Naskh Arabic","Traditional Arabic","Segoe UI",Tahoma,sans-serif;font-size:17px;line-height:1.8}
+  .tx[lang="ml"]{font-family:"ET Malayalam","Noto Sans Malayalam","Nirmala UI",Kartika,sans-serif;font-size:15px;line-height:1.7}
+  .tx[lang="hi"]{font-family:"Noto Sans Devanagari","Nirmala UI",Mangal,sans-serif;line-height:1.6}
+  .tx[lang="ja"]{font-family:"Noto Sans JP","Yu Gothic UI","Meiryo","Hiragino Sans",sans-serif}
+  input.tx{line-height:normal!important}
+  .trinfo{font-size:12px;border-radius:8px;padding:6px 10px;margin:10px 16px 0;background:#E8EFFB;color:#1b3f7a;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .trinfo.warn{background:var(--amber-light);color:#6B4E00} .trinfo.bad{background:var(--red-light);color:#8a1d17}
+  .trinfo>span{flex:1;min-width:240px}
+  .trinfo button{padding:3px 9px;font-size:12px}
+  .lines-h{display:grid;grid-template-columns:78px 1fr 1fr 150px;gap:12px;padding:7px 12px;background:#FAFBFA;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600}
+  .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1e9e5a;margin-right:4px;animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  @media (max-width:700px){ .line,.lines-h{grid-template-columns:1fr} .lines-h{display:none} .audio-row,.audio-track{grid-template-columns:1fr} }
+  @media (max-width:820px){
+    form.cand,form.gloss{grid-template-columns:1fr 1fr}
+    form.cand .wide{grid-column:1/-1}
+    header{padding:12px 16px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Exam Translator — Admin</h1>
+    <div class="sub">Demo panel · <span class="conn" id="conn">connecting…</span></div>
+  </div>
+  <div class="grow"></div>
+  <div class="stats">
+    <div class="stat"><b id="sOnline">0</b>/ <span id="sDevices">0</span> devices online</div>
+    <div class="stat"><b id="sActive">0</b>translating</div>
+    <div class="stat"><b id="sCands">0</b>candidates</div>
+  </div>
+  <button class="btn-white" id="startAll">▶ Start all</button>
+  <button class="btn-outline-white" id="stopAll">■ Stop all</button>
+</header>
+
+<main>
+  <!-- DEVICES -->
+  <section class="card">
+    <div class="card-h">
+      <h2>Devices</h2>
+      <span class="hint">Devices appear here automatically when the app is opened. Assign a candidate, then Start.</span>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Device</th><th>Status</th><th>Assigned candidate</th><th>Language</th><th>Session</th><th>Actions</th></tr></thead>
+        <tbody id="devBody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CANDIDATES -->
+  <section class="card">
+    <div class="card-h">
+      <h2 id="formTitle">Add candidate</h2>
+      <span class="hint">Name, mobile, exam date and translation language.</span>
+    </div>
+    <div class="trinfo" id="trInfo" hidden></div>
+    <form class="cand" id="candForm" autocomplete="off" novalidate>
+      <label class="wide">Name<input name="name" maxlength="50" placeholder="e.g. Ravi Kumar"><span class="err" data-err="name"></span></label>
+      <label>Mobile<input name="mobile" inputmode="numeric" maxlength="13" placeholder="10-digit mobile"><span class="err" data-err="mobile"></span></label>
+      <label>Exam date<input name="exam_date" type="date"><span class="err" data-err="exam_date"></span></label>
+      <label>Language<select name="language"></select><span class="err" data-err="language"></span></label>
+      <div><button class="btn" type="submit" id="saveBtn">Save</button><div class="err"></div></div>
+      <div><button class="btn-ghost" type="button" id="cancelEdit" hidden>Cancel</button><div class="err"></div></div>
+    </form>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Name</th><th>Mobile</th><th>Exam date</th><th>Language</th><th>Device</th><th>Actions</th></tr></thead>
+        <tbody id="candBody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pager" id="candPager"></div>
+  </section>
+
+  <!-- GLOSSARY (v0.10) -->
+  <section class="card">
+    <div class="card-h">
+      <h2 id="gTitle">Glossary</h2>
+      <span class="hint">Names / words the phone mis-hears → corrected before translation. Optional fixed translation per language (for names, companies). Phones update within ~5 s.</span>
+    </div>
+    <form class="gloss" id="gForm" autocomplete="off" novalidate>
+      <label>Correct English<input name="english" maxlength="100" placeholder="e.g. Puneet Kumar"><span class="err" data-gerr="english"></span></label>
+      <label>Heard as (comma separated)<input name="heard" maxlength="600" placeholder="e.g. need kumar, puneet kumaar"><span class="err" data-gerr="heard"></span></label>
+      <label>Fixed translation for<select name="language"></select><span class="err" data-gerr="language"></span></label>
+      <label>Fixed translation<input name="translation" maxlength="200" dir="auto" placeholder="e.g. بونيت كومار"><span class="err" data-gerr="translation"></span></label>
+      <div><button class="btn" type="submit" id="gSave">Add</button><div class="err"></div></div>
+      <div><button class="btn-ghost" type="button" id="gCancel" hidden>Cancel</button><div class="err"></div></div>
+    </form>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Correct English</th><th>Heard as</th><th>Fixed translation</th><th>Actions</th></tr></thead>
+        <tbody id="gBody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="card">
+    <div class="card-h" id="sessionsCard">
+      <h2>Sessions</h2><span class="hint">Translated text + recorded audio · click a row to open</span>
+      <div class="filters">
+        <select id="fCand"><option value="">All candidates</option></select>
+        <select id="fDev"><option value="">All devices</option></select>
+        <select id="fStatus"><option value="">Any status</option><option value="ACTIVE">Running</option><option value="ENDED">Ended</option></select>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>#</th><th>Device</th><th>Candidate</th><th>Language</th><th>Started</th><th>Ended</th><th>Duration</th><th>Text</th><th>Audio</th><th title="Average: source speech ends → translated voice starts (T3−T2)">End→Voice</th><th>Status</th><th></th></tr></thead>
+        <tbody id="histBody"><tr><td colspan="12" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pager" id="histPager"></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<!-- SESSION VIEWER -->
+<dialog id="sessDlg">
+  <div class="dlg">
+    <div class="dlg-h">
+      <div><h3 id="dTitle">Session</h3><div class="sub" id="dSub"></div></div>
+      <div class="grow"></div>
+      <a class="btn-white" id="dTxt" href="#" style="text-decoration:none;padding:7px 12px;border-radius:8px;font-weight:600;font-size:13px">⬇ Text (.txt)</a>
+      <a class="btn-white" id="dCsv" href="#" style="text-decoration:none;padding:7px 12px;border-radius:8px;font-weight:600;font-size:13px" title="One row per sentence with T1, T2, T3 and the differences — opens in Excel">⬇ Latency (.csv)</a>
+      <a class="btn-white" id="dLog" href="#" style="text-decoration:none;padding:7px 12px;border-radius:8px;font-weight:600;font-size:13px" title="Everything the phone did in this session: audio input, speech recognition, noise filter, translation, voice. Send this file when something is wrong.">⬇ Debug log</a>
+      <button class="btn-outline-white" id="dDel" title="Delete session, text and audio">Delete</button>
+      <button class="btn-outline-white" id="dClose" aria-label="Close">✕</button>
+    </div>
+    <div class="dlg-b">
+      <div class="meta" id="dMeta"></div>
+      <div>
+        <div class="sec-h">⏱ Latency <span class="small" id="dLatInfo"></span></div>
+        <div class="lat" style="margin-top:8px">
+          <div id="dLatCards" style="display:contents"></div>
+          <div><b>Test machine delay (T1−T0)</b>
+            <div class="delay"><input id="dDelay" type="number" step="0.01" min="0" max="60" placeholder="e.g. 0.45"><span>s</span><button class="btn" id="dDelaySave">Save</button></div>
+            <div class="small">Measured on the test machine (OBS: click frame → audio start)</div></div>
+        </div>
+        <div class="legend">T1 = source speech starts · T2 = source speech ends · T3 = translated voice starts (all phone clock).
+          T0 = text clicked on the test machine — the app cannot see it, so enter T1−T0 above; then T3−T0 = (T1−T0) + (T3−T1) for the first sentence of every clip.
+          A new clip starts after <span id="dGap">2.5</span> s of silence.</div>
+      </div>
+      <div>
+        <div class="sec-h"><span>🎧 Audio — English heard + <span id="dTrHead">translated</span> voice</span> <span class="small" id="dAudioInfo"></span></div>
+        <div class="legend" style="margin-top:2px">English and the translation are separate files — only one plays at a time (starting one stops the other).
+          Play the English first, then the translation. In the text below, <b>▶ English</b> / <b>▶ translation</b> play one sentence, <b>▶▶</b> plays the English and then the translation.</div>
+        <div class="audio-list" id="dAudio" style="margin-top:8px"></div>
+      </div>
+      <div>
+        <div class="sec-h">📝 Translated text <span class="small" id="dLinesInfo"></span></div>
+        <div class="lines" style="margin-top:8px">
+          <div class="lines-h"><span>Time</span><span>English (heard)</span><span id="dLangHead">Translated</span><span title="T3−T2: source end → translated voice">Latency</span></div>
+          <div id="dLines"></div>
+        </div>
+        <div class="pager" id="dPager" style="border:0;padding:10px 0 0"></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const API = location.origin + '/api';
+let state = { devices: [], candidates: [], languages: { hi: 'Hindi', tl: 'Tagalog (Filipino)', ja: 'Japanese', ar: 'Arabic', ur: 'Urdu', ml: 'Malayalam' }, rtl: ['ar', 'ur'], translate: null };
+/** Attributes for translated text: language (-> right font) + direction. */
+const txAttrs = (lang) => lang ? ` lang="${esc(lang)}" dir="${state.rtl.includes(lang) ? 'rtl' : 'ltr'}"` : ' dir="auto"';
+let editingId = null;
+let busy = false;
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDate = (d) => { if (!d) return '—'; const [y, m, dd] = d.split('-'); return `${dd}-${m}-${y}`; };
+const fmtDur = (sec) => { if (sec == null) return '—'; const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + 'h ' : '') + m + 'm ' + String(s).padStart(2, '0') + 's'; };
+const ago = (ts) => { const s = sinceUtc(ts); if (s == null) return ''; if (s < 60) return s + 's ago'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago'; return Math.floor(s / 86400) + ' days ago'; };
+const utcMs = (ts) => Date.parse(String(ts).replace(' ', 'T') + 'Z');
+const fmtLocal = (ts) => { if (!ts) return '—'; const d = new Date(utcMs(ts)); return isNaN(d) ? esc(ts) : d.toLocaleString(undefined, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
+const fmtClock = (ts) => { const d = new Date(utcMs(ts)); return isNaN(d) ? '' : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
+const fmtBytes = (b) => !b ? '0' : b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const fmtMs = (ms) => ms == null ? '' : fmtDur(Math.round(ms / 1000));
+const fmtS = (ms) => ms == null ? '—' : (ms / 1000).toFixed(2) + ' s';
+const latCls = (ms) => ms == null ? '' : ms <= 1500 ? 'ok' : ms <= 3000 ? 'warn' : 'bad';
+const chip = (ms) => `<span class="chip ${latCls(ms)}">${fmtS(ms)}</span>`;
+const fmtMsClock = (ms) => { if (ms == null) return '—'; const d = new Date(ms); return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '.' + String(d.getMilliseconds()).padStart(3, '0'); };
+const shortModel = (m) => String(m).replace(/^vosk-model-/, '');
+const statLine = (st) => st ? `p50 ${fmtS(st.p50)} · p90 ${fmtS(st.p90)} · max ${fmtS(st.max)} · n=${st.n}` : 'no data yet';
+const sinceUtc = (ts) => ts ? Math.max(0, Math.floor((Date.now() - Date.parse(ts.replace(' ', 'T') + 'Z')) / 1000)) : null;
+
+function toast(msg, bad = false) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(t._h); t._h = setTimeout(() => (t.className = ''), 3200);
+}
+
+async function call(method, path, body) {
+  const res = await fetch(API + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  let j; try { j = await res.json(); } catch { j = { success: false, error: { message: 'Server error (' + res.status + ')' } }; }
+  if (!j.success) { const e = new Error(j.error?.message || 'Request failed'); e.fields = j.error?.fields; throw e; }
+  return j;
+}
+
+async function act(fn, okMsg) {
+  if (busy) return; busy = true;
+  try { const j = await fn(); toast(j.note || okMsg || j.message); await refresh(true); }
+  catch (e) { toast(e.message, true); }
+  finally { busy = false; }
+}
+
+// ---------- pagination ----------
+/** Renders "Showing a–b of n · « 1 2 3 » · per page" into el; onGo(page) / onPer(perPage). */
+function renderPager(el, { page, pages, total, per_page }, onGo, onPer, perOptions = [10, 20, 50, 100]) {
+  if (!total) { el.innerHTML = ''; el.hidden = true; return; }
+  el.hidden = false;
+  const a = (page - 1) * per_page + 1, b = Math.min(page * per_page, total);
+  const nums = [];
+  const add = (n) => { if (!nums.includes(n) && n >= 1 && n <= pages) nums.push(n); };
+  add(1); for (let n = page - 2; n <= page + 2; n++) add(n); add(pages);
+  nums.sort((x, y) => x - y);
+  let html = `<span>Showing <b>${a}–${b}</b> of <b>${total}</b></span><span class="grow"></span>`;
+  html += `<button class="btn-ghost" data-pg="${page - 1}" ${page <= 1 ? 'disabled' : ''}>‹ Prev</button>`;
+  let prev = 0;
+  for (const n of nums) { if (n - prev > 1) html += '<span>…</span>'; html += `<button class="btn-ghost ${n === page ? 'cur' : ''}" data-pg="${n}">${n}</button>`; prev = n; }
+  html += `<button class="btn-ghost" data-pg="${page + 1}" ${page >= pages ? 'disabled' : ''}>Next ›</button>`;
+  if (onPer) html += `<select data-per>${perOptions.map((n) => `<option ${n === per_page ? 'selected' : ''}>${n}</option>`).join('')}</select><span>per page</span>`;
+  el.innerHTML = html;
+  el.onclick = (ev) => { const btn = ev.target.closest('button[data-pg]'); if (btn && !btn.disabled) { ev.stopPropagation(); onGo(Number(btn.dataset.pg)); } };
+  const sel = el.querySelector('select[data-per]'); if (sel) sel.onchange = () => onPer(Number(sel.value));
+}
+
+// ---------- render ----------
+function langBadge(code) { return code ? `<span class="badge b-lang">${esc(state.languages[code] || code)}</span>` : '<span class="small">—</span>'; }
+
+function renderDevices() {
+  const body = $('#devBody');
+  // don't redraw while the admin is choosing in a dropdown
+  if (body.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
+  if (!state.devices.length) { body.innerHTML = '<tr><td colspan="6" class="empty">No devices yet. Open the app on a phone — it registers itself.</td></tr>'; return; }
+  body.innerHTML = state.devices.map((d) => {
+    const running = !!d.session;
+    const opts = ['<option value="">— not assigned —</option>'].concat(state.candidates.map((c) => {
+      const elsewhere = c.device_id && c.device_id !== d.id ? ` (on ${esc(c.device_name)})` : '';
+      return `<option value="${c.id}" ${d.candidate && d.candidate.id === c.id ? 'selected' : ''}>${esc(c.name)} · ${esc(c.mobile)} · ${fmtDate(c.exam_date)}${elsewhere}</option>`;
+    })).join('');
+    // v0.16: the phone reports whether desktop audio is arriving (app 0.16+)
+    const IN = { clip: '🔊 Input TOO LOUD (clipping) — lower desktop volume', silent: '🔇 No desktop audio', zero: '🔇 Mic blocked (zero audio)', nousb: '⚠ Not on USB card', closed: '⚠ Audio input closed', weak: '🔉 Desktop audio VERY LOW — raise desktop volume', paused: '⛔ PAUSED — not on USB card (phone mic hears the room)' };
+    const inp = running && d.input
+      ? (d.input.state === 'ok'
+          ? `<div class="small" title="Input level on the phone">🎧 input ${d.input.db ?? '?'} dB</div>`
+          : `<div><span class="badge" style="background:#fde2e1;color:#a4201a;margin-top:4px;white-space:normal;text-align:left;display:inline-block;max-width:260px;line-height:1.35" title="Check aux cable (desktop headphone jack → PINK port), desktop volume/output, USB card">${IN[d.input.state] || esc(d.input.state)}${d.input.db != null ? ' · ' + d.input.db + ' dB' : ''}</span></div>`)
+      : '';
+    // v0.19: session started but the phone is NOT translating — the phone says why (app 0.19+)
+    // v0.21: phone offline during a session — the timer stops at its last contact (session #168 counted on for 7 h)
+    const offline = running && !d.online;
+    const lastSeen = d.last_seen_at ? fmtLocal(d.last_seen_at) : 'never';
+    const endNote = state.offlineEndMin ? ` The server closes it ${state.offlineEndMin} min after the last contact.` : '';
+    const wait = offline
+      ? `<div><span class="badge" style="background:#fde2e1;color:#a4201a;margin-top:4px;white-space:normal;text-align:left;display:inline-block;max-width:260px;line-height:1.35" title="The phone has not contacted the server since ${esc(lastSeen)}.${esc(endNote)}">⚠ Phone OFFLINE ${d.seen_ago != null ? 'for ' + fmtDur(d.seen_ago) : ''} — last contact ${esc(lastSeen)}. Press Stop if the exam is over.</span></div>`
+      : running && d.wait
+      ? `<div><span class="badge" style="background:#fff1cc;color:#6b4e00;margin-top:4px;white-space:normal;text-align:left;display:inline-block;max-width:260px;line-height:1.35">⏳ NOT translating: ${esc(d.wait.text || d.wait.code)}</span></div>`
+      : '';
+    // v0.21: phone model not downloaded yet -> the server translates meanwhile
+    const fb = running && !wait && d.fallback
+      ? '<div><span class="badge" style="background:#e8eefc;color:#1d3f8f;margin-top:4px" title="The phone\'s own translation model is still downloading; the server translates until it is ready">🌐 Online fallback (phone model downloading)</span></div>' : '';
+    const sess = running
+      ? `<span class="badge ${wait ? 'b-idle' : 'b-active'}">${offline ? '● Phone offline' : wait ? '● Started — waiting for phone' : '● Translating'}</span><div class="small timer" data-since="${esc(d.session.started_at)}"${offline && d.last_seen_at ? ` data-until="${esc(d.last_seen_at)}" title="Time until the phone's last contact"` : ''}></div>${wait}${wait ? '' : inp + fb}`
+      : '<span class="badge b-idle">Idle</span>';
+    // v0.21: language models on the phone (app 0.21+): ✓ ready · ⏳ downloading · ✗ failed · – not on phone
+    const MS = { '1': '✓', d: '⏳', f: '✗', '0': '–' };
+    const models = d.models && Object.keys(d.models).length
+      ? `<div class="small" title="Translation models on the phone: ✓ ready, ⏳ downloading, ✗ download failed, – not on the phone. Malayalam is always online.">Models: ${Object.entries(d.models).map(([k, v]) => `${esc(k)} ${MS[v] || '?'}`).join(' · ')}</div>` : '';
+    const status = d.online ? '<span class="dot on"></span>Online' : `<span class="dot off"></span>Offline<div class="small">${d.last_seen_at ? 'last seen ' + ago(d.last_seen_at) : ''}</div>`;
+    return `<tr>
+      <td><div class="dname">${esc(d.device_name)} <button class="btn-ghost icon" data-rename="${d.id}" title="Rename">✎</button></div>
+          <div class="mono small">ID ${esc(d.device_uid)}</div><div class="small">${esc(d.model || '')}${d.app_version ? ' · app ' + esc(d.app_version) : ''}</div>${models}</td>
+      <td>${status}</td>
+      <td><select data-assign="${d.id}" ${running ? 'disabled title="Stop the session to change the candidate"' : ''}>${opts}</select></td>
+      <td>${langBadge(running ? d.session.language : d.candidate?.language)}</td>
+      <td>${sess}</td>
+      <td><div class="actions">
+        <button class="btn" data-start="${d.id}" ${!d.candidate || running ? 'disabled' : ''}>▶ Start</button>
+        <button class="btn-red" data-stop="${d.id}" ${running ? '' : 'disabled'}>■ Stop</button>
+        <button class="btn-ghost icon" data-deldev="${d.id}" ${running ? 'disabled' : ''} title="Remove device">✕</button>
+      </div></td></tr>`;
+  }).join('');
+  tickTimers();
+}
+
+const candPage = { page: 1, per: 10 };
+function renderCandidates() {
+  const body = $('#candBody');
+  if (!state.candidates.length) { body.innerHTML = '<tr><td colspan="6" class="empty">No candidates yet. Add one above.</td></tr>'; renderPager($('#candPager'), { total: 0 }); return; }
+  const total = state.candidates.length, pages = Math.max(1, Math.ceil(total / candPage.per));
+  candPage.page = Math.min(candPage.page, pages);
+  const rows = state.candidates.slice((candPage.page - 1) * candPage.per, candPage.page * candPage.per);
+  renderPager($('#candPager'), { page: candPage.page, pages, total, per_page: candPage.per },
+    (p) => { candPage.page = p; renderCandidates(); }, (n) => { candPage.per = n; candPage.page = 1; renderCandidates(); });
+  body.innerHTML = rows.map((c) => `<tr>
+      <td class="dname">${esc(c.name)}</td><td>${esc(c.mobile)}</td><td>${fmtDate(c.exam_date)}</td>
+      <td>${langBadge(c.language)}</td><td>${c.device_name ? esc(c.device_name) : '<span class="small">not assigned</span>'}</td>
+      <td><div class="actions"><button class="btn-ghost icon" data-sessof="${c.id}" title="Show this candidate's sessions, text and audio">Sessions</button>
+          <button class="btn-ghost icon" data-edit="${c.id}">Edit</button>
+          <button class="btn-ghost icon" data-delcand="${c.id}">Delete</button></div></td></tr>`).join('');
+}
+
+/** v0.22: timer of an ACTIVE session — stops at the phone's last contact while the phone is offline. */
+function sessTimer(s, cls = 'timer') {
+  const dev = (state.devices || []).find((d) => d.session && d.session.id === s.id);
+  const until = dev && !dev.online && dev.last_seen_at ? ` data-until="${esc(dev.last_seen_at)}" title="Phone offline — time until its last contact"` : '';
+  return `<span class="${cls}" data-since="${esc(s.started_at)}"${until}></span>`;
+}
+
+function renderStats() {
+  $('#sDevices').textContent = state.devices.length;
+  $('#sOnline').textContent = state.devices.filter((d) => d.online).length;
+  // v0.22: a session whose phone is offline is not "translating"
+  $('#sActive').textContent = state.devices.filter((d) => d.session && d.online).length;
+  $('#sCands').textContent = state.candidates.length;
+}
+
+const hist = { page: 1, per: 20, cand: '', dev: '', status: '' };
+async function loadHistory() {
+  try {
+    const qs = new URLSearchParams({ page: hist.page, per_page: hist.per });
+    if (hist.cand) qs.set('candidate_id', hist.cand);
+    if (hist.dev) qs.set('device_id', hist.dev);
+    if (hist.status) qs.set('status', hist.status);
+    const j = await call('GET', '/admin/sessions?' + qs);
+    if (j.pagination.page > j.pagination.pages && hist.page > 1) { hist.page = j.pagination.pages; return loadHistory(); }
+    $('#histBody').innerHTML = j.sessions.length ? j.sessions.map((s) => `<tr class="clickable" data-open="${s.id}">
+      <td>${s.id}</td><td>${esc(s.device_name)}</td><td class="dname">${esc(s.candidate_name || '—')}</td><td>${langBadge(s.language)}</td>
+      <td class="small">${fmtLocal(s.started_at)}</td><td class="small">${s.ended_at ? fmtLocal(s.ended_at) : '—'}</td>
+      <td>${s.status === 'ACTIVE' ? sessTimer(s) : fmtDur(s.duration_sec)}</td>
+      <td>${s.line_count ? `<span class="badge b-text">${s.line_count} lines</span>` : '<span class="num0">0</span>'}</td>
+      <td>${s.audio_count ? `<span class="badge b-audio">${s.audio_count} · ${fmtBytes(s.audio_bytes)}</span>` : '<span class="num0">—</span>'}${s.audio_tr_count ? `<div class="small" title="Translated voice parts">+ 🔊 ${s.audio_tr_count} transl.</div>` : ''}</td>
+      <td>${s.avg_end_voice_ms != null ? chip(s.avg_end_voice_ms) + (s.asr_model ? `<div class="small">${esc(shortModel(s.asr_model))}</div>` : '') : '<span class="num0">—</span>'}</td>
+      <td>${s.status === 'ACTIVE' ? '<span class="badge b-active">ACTIVE</span>' : '<span class="badge b-idle">' + esc(s.end_reason || 'ENDED') + '</span>'}</td>
+      <td><button class="btn-ghost icon" data-open="${s.id}">View</button></td></tr>`).join('')
+      : `<tr><td colspan="12" class="empty">${hist.cand || hist.dev || hist.status ? 'No sessions match this filter.' : 'No sessions yet.'}</td></tr>`;
+    renderPager($('#histPager'), j.pagination, (p) => { hist.page = p; loadHistory(); }, (n) => { hist.per = n; hist.page = 1; loadHistory(); });
+    tickTimers();
+  } catch { /* ignore */ }
+}
+
+function fillFilters() {
+  const keep = (sel, html) => { const v = sel.value; sel.innerHTML = html; sel.value = v; if (sel.value !== v) sel.value = ''; };
+  if (document.activeElement !== $('#fCand'))
+    keep($('#fCand'), '<option value="">All candidates</option>' + state.candidates.map((c) => `<option value="${c.id}">${esc(c.name)} · ${esc(c.mobile)}</option>`).join(''));
+  if (document.activeElement !== $('#fDev'))
+    keep($('#fDev'), '<option value="">All devices</option>' + state.devices.map((d) => `<option value="${d.id}">${esc(d.device_name)}</option>`).join(''));
+}
+['#fCand', '#fDev', '#fStatus'].forEach((id) => $(id).addEventListener('change', () => {
+  hist.cand = $('#fCand').value; hist.dev = $('#fDev').value; hist.status = $('#fStatus').value; hist.page = 1; loadHistory();
+}));
+
+// ---------- session viewer ----------
+const viewer = { id: null, page: 1, per: 50, timer: null, status: null, lang: null, followEnd: true, audio: [], audioTr: [], waitTr: false, waitTicks: 0 };
+const dlg = $('#sessDlg');
+
+async function openSession(id) {
+  viewer.id = Number(id); viewer.page = 1; viewer.followEnd = true; viewer.audio = []; viewer.audioTr = []; viewer.waitTr = false; viewer.waitTicks = 0;
+  stopRange();
+  $('#dTitle').textContent = 'Session #' + id; $('#dSub').textContent = 'Loading…';
+  $('#dMeta').innerHTML = ''; $('#dAudio').innerHTML = ''; $('#dLines').innerHTML = ''; $('#dPager').innerHTML = '';
+  $('#dTxt').href = `${API}/admin/sessions/${id}/transcript.txt`;
+  $('#dCsv').href = `${API}/admin/sessions/${id}/latency.csv`;
+  $('#dLog').href = `${API}/admin/sessions/${id}/debug-log.txt`;
+  $('#dLatCards').innerHTML = ''; $('#dLatInfo').textContent = ''; $('#dDelay').value = '';
+  if (!dlg.open) dlg.showModal();
+  await loadSessionDetail(true);
+  clearInterval(viewer.timer);
+  viewer.timer = setInterval(() => {
+    if (!dlg.open) return;
+    if (viewer.status === 'ACTIVE') loadSessionDetail(false);
+    else if (viewer.waitTr && ++viewer.waitTicks % 3 === 0) loadSessionDetail(false, true);   // v0.20: translated voice still coming
+  }, 4000);
+}
+
+async function loadSessionDetail(first, audioOnly = false) {
+  const id = viewer.id;
+  try {
+    const j = await call('GET', `/admin/sessions/${id}`);
+    if (id !== viewer.id) return;
+    const s = j.session; viewer.status = s.status; viewer.lang = s.language;
+    // v0.22: an ACTIVE session whose phone is offline is not "running"
+    const vDev = (state.devices || []).find((d) => d.session && d.session.id === s.id);
+    $('#dSub').innerHTML = s.status !== 'ACTIVE' ? 'Ended · ' + esc(s.end_reason || '')
+      : vDev && !vDev.online ? `⚠ Phone OFFLINE since ${fmtLocal(vDev.last_seen_at)} — session still open${state.offlineEndMin ? ` (closes ${state.offlineEndMin} min after the last contact)` : ''}`
+      : '<span class="live"></span>Running — text updates live';
+    // v0.19: a session without sentences says why (did the phone see it? what was it waiting for?)
+    if (j.diagnosis && j.diagnosis.length) $('#dSub').innerHTML += `<div style="margin-top:6px;padding:6px 9px;border-radius:8px;background:#fff1cc;color:#6b4e00;font-size:12px;white-space:pre-wrap;line-height:1.4">${esc(j.diagnosis.join('\n'))}</div>`;
+    $('#dDel').disabled = s.status === 'ACTIVE';
+    $('#dLog').style.opacity = j.debug_log_bytes ? '1' : '.55';
+    $('#dLog').textContent = '⬇ Debug log' + (j.debug_log_bytes ? ' (' + fmtBytes(j.debug_log_bytes) + ')' : '');
+    $('#dLangHead').textContent = state.languages[s.language] || 'Translated';
+    $('#dMeta').innerHTML = [
+      ['Candidate', `${esc(s.candidate_name || '—')}${s.candidate_mobile ? '<span class="small" style="display:block">' + esc(s.candidate_mobile) + '</span>' : ''}`],
+      ['Device', esc(s.device_name)], ['Language', langBadge(s.language)],
+      ['Started', fmtLocal(s.started_at)], ['Ended', s.ended_at ? fmtLocal(s.ended_at) : '—'],
+      ['Duration', s.status === 'ACTIVE' ? sessTimer(s) : fmtDur(s.duration_sec)],
+    ].map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join('');
+    const audioChanged = renderAudio(j, s);
+    renderLatency(j.latency, s);
+    tickTimers();
+    if (!audioOnly || audioChanged) await loadLines(first);
+  } catch (e) { $('#dSub').textContent = '⚠ ' + e.message; }
+}
+
+// ---------- v0.20: English audio + translated voice ----------
+const PART_MS = 300000;                                   // a part without a duration counts as 5 min
+const partEnd = (a) => Number(a.part) + (a.duration_ms || PART_MS);
+const findPart = (list, t) => (list || []).find((a) => t >= Number(a.part) - 300 && t < partEnd(a));
+const appAtLeast = (v, min) => { const m = /^(\d+)\.(\d+)/.exec(String(v || '')); return !!m && (Number(m[1]) * 1000 + Number(m[2])) >= min; };
+const langShort = (code) => (state.languages[code] || 'translation').replace(/\s*\(.*\)\s*/, '');
+
+/** Why a part has no translated voice (yet). */
+function trMissing(s, anyTr) {
+  if (s.status === 'ACTIVE') return ['', 'Made by the phone when the session ends.'];
+  if (s.tts_voice && s.tts_voice.startsWith('missing')) return ['warn', 'No translated voice — the phone had no voice for this language, nothing was spoken.'];
+  if (s.app_version && !appAtLeast(s.app_version, 20)) return ['', `Not recorded — the phone had app ${s.app_version}; the translated voice needs app v0.20 or newer.`];
+  if (!s.app_version) return ['', 'Not recorded (needs app v0.20 or newer).'];
+  if (anyTr) return ['', 'No translated voice in this part (nothing was spoken in it).'];
+  return ['warn', '⏳ Being made on the phone — appears here 1–3 min after the session (phone on, app open, online; it waits while another session runs).'];
+}
+
+/** Draws the parts; returns true when the list changed (so a playing player is not interrupted otherwise). */
+function renderAudio(j, s) {
+  const en = j.audio || [], tr = j.audio_tr || [];
+  viewer.audio = en; viewer.audioTr = tr;
+  const lang = langShort(s.language);
+  $('#dTrHead').textContent = lang;
+  const sig = en.map((a) => a.part + ':' + a.bytes).join(',') + '|' + tr.map((a) => a.part + ':' + a.bytes).join(',') + '|' + s.status;
+  const enKeys = new Set(en.map((a) => String(a.part)));
+  const rows = [...en.map((a) => ({ part: Number(a.part), en: a, tr: tr.find((t) => String(t.part) === String(a.part)) || null })),
+    ...tr.filter((t) => !enKeys.has(String(t.part))).map((t) => ({ part: Number(t.part), en: null, tr: t }))].sort((a, b) => a.part - b.part);
+  const [missCls, missTxt] = trMissing(s, tr.length > 0);
+  // keep asking while the phone is still making the translated voice (ended < 2 h ago)
+  viewer.waitTr = s.status === 'ENDED' && missCls === 'warn' && !s.tts_voice?.startsWith('missing') && rows.some((r) => !r.tr)
+    && sinceUtc(s.ended_at) != null && sinceUtc(s.ended_at) < 7200;
+  if ($('#dAudio').dataset.sig === sig) return false;
+  $('#dAudio').dataset.sig = sig;
+  stopRange();
+  const bytes = (s.audio_bytes || 0) + (s.audio_tr_bytes || 0);
+  $('#dAudioInfo').textContent = rows.length ? `· ${rows.length} part${rows.length > 1 ? 's' : ''}, ${fmtBytes(bytes)}${tr.length ? ` · ${tr.length} with ${lang} voice` : ''}` : '';
+  const track = (kind, a, label) => `<div class="audio-track">
+      <span class="trk ${kind}"><span class="dot"></span>${label}</span>
+      <audio controls preload="none" data-kind="${kind}" data-part="${a.part}" src="${a.url}"></audio>
+      <a class="btn-ghost icon dl" href="${a.url}?download=1" title="Download">⬇ ${fmtBytes(a.bytes)}</a></div>`;
+  $('#dAudio').innerHTML = rows.length ? rows.map((r, i) => `<div class="audio-part" data-row="${r.part}">
+      <div class="ph"><b>Part ${i + 1}</b><span class="small">${fmtClock(sqlFromMs(r.part))}${(r.en || r.tr).duration_ms ? ' · ' + fmtMs((r.en || r.tr).duration_ms) : ''}</span>
+        </div>
+      ${r.en ? track('en', r.en, 'English — heard') : '<div class="trk-miss">English not recorded for this part.</div>'}
+      ${r.tr ? track('tr', r.tr, esc(lang) + ' — spoken') : `<div class="trk-miss ${missCls}">${esc(lang)} voice: ${esc(missTxt)}</div>`}</div>`).join('')
+    : `<div class="empty" style="padding:12px">${s.status === 'ACTIVE' ? 'Audio is uploaded by the phone every ~5 minutes and when the session stops.' : 'No audio for this session (recorded by app v0.8 and newer).'}</div>`;
+  return true;
+}
+const sqlFromMs = (ms) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
+
+// Only one player at a time: English and the translation are never heard together.
+dlg.addEventListener('play', (ev) => {
+  if (ev.target.tagName !== 'AUDIO') return;
+  dlg.querySelectorAll('audio').forEach((x) => { if (x !== ev.target && !x.paused) x.pause(); });
+}, true);
+
+// One sentence: play [from, to] (phone clock, ms) from the part that holds it.
+const player = { el: null, btn: null, line: null, then: null, timer: null, started: false };
+function stopRange() {
+  if (!player.el) return;
+  clearInterval(player.timer);
+  player.el.pause();
+  player.btn?.classList.remove('on'); player.line?.classList.remove('playing');
+  Object.assign(player, { el: null, btn: null, line: null, then: null, timer: null, started: false });
+}
+function playRange(kind, from, to, btn, then) {
+  stopRange();
+  const a = findPart(kind === 'tr' ? viewer.audioTr : viewer.audio, from);
+  const el = a && dlg.querySelector(`audio[data-kind="${kind}"][data-part="${a.part}"]`);
+  if (!el) { toast(kind === 'tr' ? 'No translated voice for this sentence' : 'No English audio for this sentence', true); return; }
+  dlg.querySelectorAll('audio').forEach((x) => x.pause());
+  const start = Math.max(0, (from - Number(a.part)) / 1000), end = (to - Number(a.part)) / 1000;
+  Object.assign(player, { el, btn, line: btn?.closest('.line') || null, then, started: false });
+  btn?.classList.add('on'); player.line?.classList.add('playing');
+  const go = () => { if (player.el !== el) return; el.currentTime = start; el.play().then(() => { player.started = true; }).catch(() => stopRange()); };
+  if (el.readyState >= 1) go(); else { el.preload = 'auto'; el.addEventListener('loadedmetadata', go, { once: true }); el.load(); }
+  player.timer = setInterval(() => {
+    if (player.el !== el) return;
+    if (el.currentTime >= end || el.ended) { const t = player.then; stopRange(); if (t) t(); }
+    else if (player.started && el.paused) stopRange();                       // paused by hand
+  }, 50);
+}
+$('#dLines').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button.pl');
+  if (!b || b.disabled) return;
+  if (b.classList.contains('on')) { stopRange(); return; }
+  const r = (k) => [Number(b.dataset[k + 'From']), Number(b.dataset[k + 'To'])];
+  if (b.dataset.pl === 'both') {
+    const [ef, et] = r('en'), [tf, tt] = r('tr');
+    playRange('en', ef, et, b, () => setTimeout(() => playRange('tr', tf, tt, b), 250));
+  } else { const [f, t] = r(b.dataset.pl); playRange(b.dataset.pl, f, t, b); }
+});
+
+/** Times of one sentence in the two tracks: English = T1..T2, translation = T3 .. next sentence's T3. */
+function lineRanges(l, next) {
+  const en = l.src_start_ms != null && l.src_end_ms != null && findPart(viewer.audio, l.src_start_ms)
+    ? [l.src_start_ms - 200, l.src_end_ms + 300] : null;
+  let tr = null;
+  if (l.tts_ms != null && findPart(viewer.audioTr, l.tts_ms)) {
+    const src = l.src_end_ms != null && l.src_start_ms != null ? l.src_end_ms - l.src_start_ms : 3000;
+    let to = l.tts_ms + Math.min(20000, Math.max(3000, src * 1.8 + 1500));
+    if (next && next.tts_ms != null && next.tts_ms > l.tts_ms) to = Math.min(to, next.tts_ms);
+    tr = [l.tts_ms - 100, to];
+  }
+  return { en, tr };
+}
+function lineButtons(kind, rg, lang) {
+  if (kind === 'both') return rg.en && rg.tr ? `<button class="pl" data-pl="both" data-en-from="${rg.en[0]}" data-en-to="${rg.en[1]}" data-tr-from="${rg.tr[0]}" data-tr-to="${rg.tr[1]}" title="English, then ${esc(lang)}">▶▶</button>` : '';
+  const r = rg[kind];
+  if (!r) return '';
+  return `<button class="pl ${kind}" data-pl="${kind}" data-${kind}-from="${r[0]}" data-${kind}-to="${r[1]}" title="Play this sentence">▶ ${kind === 'en' ? 'English' : esc(lang)}</button>`;
+}
+
+function renderLatency(L, s) {
+  $('#dGap').textContent = (L.clip_gap_ms / 1000).toFixed(1);
+  $('#dLatInfo').textContent = L.lines_timed
+    ? `· ${L.lines_timed} sentence${L.lines_timed > 1 ? 's' : ''} timed, ${L.clips} clip${L.clips === 1 ? '' : 's'}${s.asr_model ? ' · model ' + shortModel(s.asr_model) : ''}${s.app_version ? ' · app ' + s.app_version : ''}`
+    : L.asr_wait ? '· no translated voice has started on the phone yet' : '· not recorded (needs app v0.10 or newer)';
+  if (s.tts_voice) $('#dLatInfo').innerHTML = esc($('#dLatInfo').textContent) + (s.tts_voice.startsWith('missing')
+    ? ' · <b style="color:#A12020">⚠ translated VOICE MISSING on the phone — candidate hears nothing</b>'
+    : /network/.test(s.tts_voice)
+      ? ' · <b style="color:#6B4E00">⚠ voice ' + esc(s.tts_voice) + ' — online voice: slower + needs internet; install the offline voice on the phone</b>'
+      : ' · voice ' + esc(s.tts_voice)
+        + (/ engine /.test(s.tts_voice) ? ' <b style="color:#6B4E00">⚠ not Google\'s voice engine — install “Speech Recognition &amp; Synthesis” (Google) on the phone for a better voice</b>' : ''));
+  if (document.activeElement !== $('#dDelay')) $('#dDelay').value = L.machine_delay_ms != null ? (L.machine_delay_ms / 1000).toFixed(2) : '';
+  // only T3−T2 is coloured: T3−T1 / T3−T0 also contain the length of the spoken sentence itself
+  const card = (title, st, note, colour = false) => `<div><b>${title}</b><div class="big">${st ? (colour ? chip(st.avg) : `<span class="chip">${fmtS(st.avg)}</span>`) : '—'}</div><div class="small">${note || (st ? 'avg · ' + statLine(st) : 'no data yet')}</div></div>`;
+  const avg = (st) => st ? fmtS(st.avg) : '—';
+  $('#dLatCards').innerHTML = [
+    card('Source end → voice (T3−T2)', L.end_to_voice, null, true),
+    card('Source start → voice (T3−T1)', L.clip_start_to_voice, L.clip_start_to_voice ? 'avg per clip · ' + statLine(L.clip_start_to_voice) : null),
+    card('Click → voice (T3−T0)', L.click_to_voice, L.machine_delay_ms == null ? 'enter the test machine delay →' : null),
+    `<div><b>Where the time goes (avg)</b><div class="small" style="margin-top:4px;line-height:1.7">
+       ASR wait (T2 → final) <b style="display:inline;color:var(--text)">${avg(L.asr_wait)}</b><br>
+       Translate <b style="display:inline;color:var(--text)">${avg(L.translate)}</b><br>
+       TTS start (+ queue) <b style="display:inline;color:var(--text)">${avg(L.tts_start)}</b></div></div>`,
+    L.input ? `<div><b>Input audio (before gain)</b><div class="small" style="margin-top:4px;line-height:1.7">
+       Speech level <b style="display:inline;color:var(--text)">${L.input.level_avg_db ?? '—'} dBFS</b><br>
+       ${L.input.clipped_lines ? `<span style="color:#A12020;font-weight:700">⚠ ${L.input.clipped_lines} sentence(s) clipped — desktop volume too high</span>` : 'No clipping ✓'}<br>
+       ${L.input.weak_lines ? `<span style="color:#6B4E00;font-weight:700">⚠ ${L.input.weak_lines} weak sentence(s)</span>` : 'Level OK ✓'}</div></div>` : '',
+  ].join('');
+}
+$('#dDelaySave').onclick = () => {
+  const id = viewer.id; const raw = $('#dDelay').value.trim();
+  const ms = raw === '' ? null : Math.round(Number(raw) * 1000);
+  if (ms !== null && (!Number.isFinite(ms) || ms < 0 || ms > 60000)) { toast('Enter seconds between 0 and 60', true); return; }
+  act(async () => { const j = await call('POST', `/admin/sessions/${id}/machine-delay`, { ms }); $('#dDelay').blur(); await loadSessionDetail(false); return j; });
+};
+$('#dDelay').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') $('#dDelaySave').click(); });
+
+/** v0.11: bad input explains bad English — show it next to the sentence. */
+function inputWarn(l) {
+  if (l.clip_pct != null && l.clip_pct >= 0.5) return `<span class="warnline" title="Audio was distorted before it reached the phone. Lower the desktop volume.">⚠ input clipped ${l.clip_pct}%${l.in_db != null ? ' · ' + l.in_db + ' dB' : ''}</span>`;
+  if (l.in_db != null && l.in_db < -40) return `<span class="warnline weak" title="Very quiet input. Raise the desktop volume a little (no clipping).">⚠ weak input ${l.in_db} dB</span>`;
+  return '';
+}
+
+function lineLatencyCell(l) {
+  if (l.end_to_voice_ms == null) return '<span class="lt"><span class="num0">—</span></span>';
+  const tip = [`T1 ${fmtMsClock(l.src_start_ms)}`, `T2 ${fmtMsClock(l.src_end_ms)}`, `T3 ${fmtMsClock(l.tts_ms)}`,
+    `ASR wait ${fmtS(l.asr_wait_ms)} · translate ${fmtS(l.translate_ms)} · TTS start ${fmtS(l.tts_start_ms)}`,
+    `Source sentence length ${fmtS(l.source_ms)}`,
+    `Input ${l.in_db != null ? l.in_db + ' dBFS' : '—'} · clipped ${l.clip_pct != null ? l.clip_pct + '%' : '—'}`,
+    `Translated by ${l.tr_engine || 'phone (ML Kit)'}`].join('\n');
+  return `<span class="lt" title="${esc(tip)}">${chip(l.end_to_voice_ms)}<span>T3−T1 ${fmtS(l.start_to_voice_ms)}</span>` +
+    (l.click_to_voice_ms != null ? `<span>T3−T0 <b style="color:var(--text)">${fmtS(l.click_to_voice_ms)}</b></span>` : '') + '</span>';
+}
+
+async function loadLines(first) {
+  const id = viewer.id;
+  // live session: keep showing the newest page while the admin hasn't paged back
+  if (!first && viewer.status === 'ACTIVE' && viewer.followEnd) {
+    const peek = await call('GET', `/admin/sessions/${id}/lines?per_page=${viewer.per}&page=1`);
+    viewer.page = peek.pagination.pages;
+  }
+  const j = await call('GET', `/admin/sessions/${id}/lines?per_page=${viewer.per}&page=${viewer.page}`);
+  if (id !== viewer.id) return;
+  if (first && viewer.status === 'ACTIVE' && j.pagination.pages > 1) { viewer.page = j.pagination.pages; return loadLines(false); }
+  const p = j.pagination;
+  $('#dLinesInfo').textContent = p.total ? `· ${p.total} sentence${p.total > 1 ? 's' : ''}` : '';
+  const lang = langShort(viewer.lang);
+  $('#dLines').innerHTML = j.lines.length ? j.lines.map((l, i) => { const rg = lineRanges(l, j.lines[i + 1]); return `<div class="line${l.clip_start ? ' clip' : ''}">
+      <span class="t">${fmtClock(l.spoken_at)}${l.clip_start ? '<span class="cliptag">▶ NEW CLIP</span>' : ''}${lineButtons('both', rg, lang)}</span>
+      <span class="en">${esc(l.english)}${l.english_raw ? `<span class="raw" title="Corrected by the glossary">heard: ${esc(l.english_raw)}</span>` : ''}${inputWarn(l)}${rg.en ? '<br>' + lineButtons('en', rg, lang) : ''}</span>
+      <span class="tr ${l.translated ? 'tx' + (state.rtl.includes(viewer.lang) ? ' rtl' : '') : 'none'}"${l.translated ? txAttrs(viewer.lang) : ''}>${l.translated ? esc(l.translated) : 'not translated'}${rg.tr ? '<br>' + lineButtons('tr', rg, lang) : ''}</span>${lineLatencyCell(l)}</div>`; }).join('')
+    : `<div class="empty">${viewer.status === 'ACTIVE' ? 'Waiting for the first sentence…' : 'No translated text saved for this session (saved by app v0.8 and newer).'}</div>`;
+  renderPager($('#dPager'), p, (pg) => { viewer.page = pg; viewer.followEnd = pg === p.pages; loadLines(true); },
+    (n) => { viewer.per = n; viewer.page = 1; viewer.followEnd = false; loadLines(true); }, [25, 50, 100, 200]);
+}
+
+function closeViewer() { stopRange(); clearInterval(viewer.timer); viewer.id = null; dlg.querySelectorAll('audio').forEach((a) => a.pause()); if (dlg.open) dlg.close(); }
+$('#dClose').onclick = closeViewer;
+dlg.addEventListener('close', () => { stopRange(); clearInterval(viewer.timer); dlg.querySelectorAll('audio').forEach((a) => a.pause()); $('#dAudio').dataset.sig = ''; });
+dlg.addEventListener('click', (ev) => { if (ev.target === dlg) closeViewer(); });
+$('#dDel').onclick = () => {
+  const id = viewer.id;
+  if (!confirm(`Delete session #${id}? Its translated text and audio will be removed permanently.`)) return;
+  act(async () => { const j = await call('POST', `/admin/sessions/${id}/delete`); closeViewer(); return j; });
+};
+
+function tickTimers() {
+  // v0.21: data-until = the timer stops there (phone offline: running time up to its last contact)
+  document.querySelectorAll('[data-since]').forEach((el) => {
+    const sec = el.dataset.until ? Math.max(0, sinceUtc(el.dataset.since) - sinceUtc(el.dataset.until)) : sinceUtc(el.dataset.since);
+    el.textContent = fmtDur(sec) + (el.dataset.until ? ' (stopped)' : '');
+  });
+}
+
+let lastHistory = 0;
+async function refresh(force = false) {
+  try {
+    const j = await call('GET', '/admin/overview');
+    state.devices = j.devices; state.candidates = j.candidates; state.languages = j.languages; state.rtl = j.rtl_languages || state.rtl;
+    state.translate = j.translate || null; state.offlineEndMin = j.offline_end_min ?? 0;
+    renderStats(); renderDevices(); renderCandidates(); fillFilters(); renderTranslateInfo();
+    $('#conn').textContent = 'live · updated ' + new Date().toLocaleTimeString();
+    if (force || Date.now() - lastHistory > 10000) { lastHistory = Date.now(); loadHistory(); }
+  } catch (e) {
+    $('#conn').textContent = '⚠ server not reachable';
+  }
+}
+
+// ---------- candidate form ----------
+const form = $('#candForm');
+const F = form.elements;
+const onlineOnly = (code) => !!state.translate && (state.translate.online_only || []).includes(code);
+function fillLanguages() {
+  const v = F.language.value;
+  F.language.innerHTML = Object.entries(state.languages).map(([k, n]) => `<option value="${k}">${esc(n)}${onlineOnly(k) ? ' — online' : ''}</option>`).join('');
+  if (v) F.language.value = v;
+}
+/** v0.14: Malayalam is translated by the server (online). Show which service is used and whether it works. */
+function renderTranslateInfo() {
+  const el = $('#trInfo'); const t = state.translate;
+  if (!t || !(t.online_only || []).length) { el.hidden = true; return; }
+  const names = (codes) => codes.map((c) => state.languages[c] || c).join(', ');
+  const st = t.stats || {};
+  const failing = st.last_error_at && (!st.last_ok_at || st.last_error_at > st.last_ok_at);
+  let cls = '', msg;
+  if (!t.provider) { cls = 'bad'; msg = `⚠ <b>${esc(names(t.online_only))}</b> cannot be translated: online translation is switched off on the server (set GOOGLE_TRANSLATE_API_KEY or TRANSLATE_PROVIDER, then restart).`; }
+  else {
+    msg = `🌐 <b>${esc(names(t.languages))}</b> ${t.languages.length > 1 ? 'are' : 'is'} translated online by the server (${esc(t.provider)}) — the phone needs internet during the session.`;
+    if (t.demo) { cls = 'warn'; msg += ' <b>MyMemory is a free demo service (about 5,000 characters/day).</b> For exams set GOOGLE_TRANSLATE_API_KEY or AZURE_TRANSLATOR_KEY on the server.'; }
+    if (failing) { cls = 'bad'; msg += ` <b>Last request failed:</b> ${esc(st.last_error)}`; }
+    else if (st.ok || st.cached) msg += ` <span style="opacity:.75">${(st.ok || 0) + (st.cached || 0)} sentences since restart.</span>`;
+  }
+  const sig = cls + msg;
+  if (el.dataset.sig === sig) { el.hidden = false; return; }
+  el.dataset.sig = sig; el.className = 'trinfo ' + cls; el.hidden = false;
+  el.innerHTML = `<span>${msg}</span>` + (t.provider ? '<button class="btn-ghost" type="button" id="trTest">Test</button>' : '');
+}
+document.addEventListener('click', (ev) => {
+  if (!ev.target.closest('#trTest')) return;
+  const target = (state.translate?.online_only || [])[0]; if (!target) return;
+  const text = prompt(`English sentence to translate into ${state.languages[target]} (test):`, 'Please open your answer sheet and write your name.');
+  if (!text || !text.trim()) return;
+  call('POST', '/admin/translate-test', { text, target })
+    .then((j) => alert(`${state.languages[target]} (${j.provider}, ${j.ms} ms${j.cached ? ', cached' : ''}):\n\n${j.translated}`))
+    .catch((e) => toast(e.message, true))
+    .finally(() => refresh());
+});
+function clearErrors() { form.querySelectorAll('[data-err]').forEach((e) => (e.textContent = '')); }
+function resetForm() {
+  editingId = null; form.reset(); clearErrors();
+  F.exam_date.value = new Date().toISOString().slice(0, 10);
+  $('#formTitle').textContent = 'Add candidate'; $('#saveBtn').textContent = 'Save'; $('#cancelEdit').hidden = true;
+}
+function validate(v) {
+  const e = {};
+  const name = v.name.trim().replace(/\s+/g, ' ');
+  if (name.length < 2) e.name = 'Enter full name';
+  else if (!/^\p{L}[\p{L}\p{M} .']*$/u.test(name)) e.name = 'Letters only';
+  let m = v.mobile.replace(/[\s-]/g, '').replace(/^\+91/, '');
+  if (m.length === 11 && m[0] === '0') m = m.slice(1);
+  if (!/^[6-9]\d{9}$/.test(m)) e.mobile = '10 digits, starting 6-9';
+  if (!v.exam_date) e.exam_date = 'Select exam date';
+  return e;
+}
+form.addEventListener('submit', (ev) => {
+  ev.preventDefault(); clearErrors();
+  const v = Object.fromEntries(new FormData(form));
+  const errs = validate(v);
+  if (Object.keys(errs).length) { for (const [k, m] of Object.entries(errs)) form.querySelector(`[data-err="${k}"]`).textContent = m; return; }
+  act(async () => {
+    try {
+      const j = editingId ? await call('POST', `/admin/candidates/${editingId}/update`, v) : await call('POST', '/admin/candidates', v);
+      resetForm(); return j;
+    } catch (e) {
+      if (e.fields) for (const [k, m] of Object.entries(e.fields)) { const el = form.querySelector(`[data-err="${k}"]`); if (el) el.textContent = m; }
+      throw e;
+    }
+  });
+});
+$('#cancelEdit').onclick = resetForm;
+
+// ---------- clicks ----------
+document.addEventListener('click', (ev) => {
+  const row = ev.target.closest('tr[data-open]');
+  if (row && !dlg.contains(row)) { openSession(row.dataset.open); return; }
+  const b = ev.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.sessof) {
+    hist.cand = d.sessof; hist.dev = ''; hist.status = ''; hist.page = 1;
+    $('#fCand').value = d.sessof; $('#fDev').value = ''; $('#fStatus').value = '';
+    loadHistory(); $('#sessionsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (d.start) act(() => call('POST', `/admin/devices/${d.start}/start`));
+  else if (d.stop) act(() => call('POST', `/admin/devices/${d.stop}/stop`));
+  else if (d.rename) {
+    const dev = state.devices.find((x) => x.id == d.rename);
+    const name = prompt('Device name (e.g. Seat 12):', dev?.device_name || '');
+    if (name && name.trim()) act(() => call('POST', `/admin/devices/${d.rename}/rename`, { device_name: name }));
+  } else if (d.deldev) {
+    if (confirm('Remove this device? It will register again when the app is opened.')) act(() => call('POST', `/admin/devices/${d.deldev}/delete`));
+  } else if (d.edit) {
+    const c = state.candidates.find((x) => x.id == d.edit); if (!c) return;
+    editingId = c.id; clearErrors();
+    F.name.value = c.name; F.mobile.value = c.mobile; F.exam_date.value = c.exam_date; F.language.value = c.language;
+    $('#formTitle').textContent = 'Edit candidate'; $('#saveBtn').textContent = 'Update'; $('#cancelEdit').hidden = false;
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' }); F.name.focus();
+  } else if (d.delcand) {
+    const c = state.candidates.find((x) => x.id == d.delcand);
+    if (confirm(`Delete candidate ${c?.name}?`)) act(() => call('POST', `/admin/candidates/${d.delcand}/delete`));
+  }
+});
+document.addEventListener('change', (ev) => {
+  const s = ev.target.closest('select[data-assign]'); if (!s) return;
+  const id = s.dataset.assign;
+  s.blur();
+  act(() => call('POST', `/admin/devices/${id}/assign`, { candidate_id: s.value ? Number(s.value) : null }));
+});
+$('#startAll').onclick = () => { if (confirm('Start session on ALL devices that have a candidate?')) act(() => call('POST', '/admin/start-all')); };
+$('#stopAll').onclick = () => { if (confirm('Stop ALL running sessions?')) act(() => call('POST', '/admin/stop-all')); };
+
+// ---------- glossary (v0.10) ----------
+const gForm = $('#gForm'); const G = gForm.elements; let gEditing = null; let glossary = [];
+function fillGlossLanguages() {
+  const v = G.language.value;
+  G.language.innerHTML = '<option value="">— none (correction only) —</option>' + Object.entries(state.languages).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+  G.language.value = v;
+}
+function gLangSync() {
+  const l = G.language.value; G.translation.classList.toggle('tx', !!l);
+  if (l) { G.translation.lang = l; G.translation.dir = state.rtl.includes(l) ? 'rtl' : 'ltr'; } else { G.translation.removeAttribute('lang'); G.translation.dir = 'auto'; }
+}
+G.language.addEventListener('change', gLangSync);
+function gReset() {
+  gEditing = null; gForm.reset(); gLangSync(); gForm.querySelectorAll('[data-gerr]').forEach((e) => (e.textContent = ''));
+  $('#gTitle').textContent = 'Glossary'; $('#gSave').textContent = 'Add'; $('#gCancel').hidden = true;
+}
+async function loadGlossary() {
+  try {
+    const j = await call('GET', '/admin/glossary'); glossary = j.entries;
+    $('#gBody').innerHTML = glossary.length ? glossary.map((g) => `<tr>
+      <td class="dname">${esc(g.english)}</td>
+      <td>${g.heard.length ? g.heard.map((h) => `<span class="heard">${esc(h)}</span>`).join('') : '<span class="small">—</span>'}</td>
+      <td>${g.translation ? `${langBadge(g.language)} <span class="tx"${txAttrs(g.language)} style="font-weight:600;unicode-bidi:isolate">${esc(g.translation)}</span>` : '<span class="small">machine translation</span>'}</td>
+      <td><div class="actions"><button class="btn-ghost icon" data-gedit="${g.id}">Edit</button><button class="btn-ghost icon" data-gdel="${g.id}">Delete</button></div></td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty">No entries yet. Example: Correct English “Puneet Kumar”, heard as “need kumar”.</td></tr>';
+  } catch { /* ignore */ }
+}
+gForm.addEventListener('submit', (ev) => {
+  ev.preventDefault(); gForm.querySelectorAll('[data-gerr]').forEach((e) => (e.textContent = ''));
+  const v = Object.fromEntries(new FormData(gForm));
+  if (!v.english.trim()) { gForm.querySelector('[data-gerr="english"]').textContent = 'Required'; return; }
+  act(async () => {
+    try {
+      const j = gEditing ? await call('POST', `/admin/glossary/${gEditing}/update`, v) : await call('POST', '/admin/glossary', v);
+      gReset(); await loadGlossary(); return j;
+    } catch (e) {
+      if (e.fields) for (const [k, m] of Object.entries(e.fields)) { const el = gForm.querySelector(`[data-gerr="${k}"]`); if (el) el.textContent = m; }
+      throw e;
+    }
+  });
+});
+$('#gCancel').onclick = gReset;
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.gedit) {
+    const g = glossary.find((x) => x.id == b.dataset.gedit); if (!g) return;
+    gEditing = g.id; G.english.value = g.english; G.heard.value = g.heard.join(', '); G.language.value = g.language || ''; G.translation.value = g.translation || ''; gLangSync();
+    $('#gTitle').textContent = 'Edit glossary entry'; $('#gSave').textContent = 'Update'; $('#gCancel').hidden = false;
+    gForm.scrollIntoView({ behavior: 'smooth', block: 'center' }); G.english.focus();
+  } else if (b.dataset.gdel) {
+    const g = glossary.find((x) => x.id == b.dataset.gdel);
+    if (confirm(`Delete glossary entry “${g?.english}”?`)) act(async () => { const j = await call('POST', `/admin/glossary/${b.dataset.gdel}/delete`); await loadGlossary(); return j; });
+  }
+});
+
+// ---------- boot ----------
+fillLanguages(); resetForm();
+fillGlossLanguages(); loadGlossary();
+refresh(true).then(() => { fillLanguages(); fillGlossLanguages(); });
+setInterval(refresh, 3000);
+setInterval(tickTimers, 1000);
+</script>
+</body>
+</html>

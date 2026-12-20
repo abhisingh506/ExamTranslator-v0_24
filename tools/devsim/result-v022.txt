@@ -1,0 +1,143 @@
+=== seed 22: 100 simulated phones, 10-minute exam each ===
+translating desktop English:          v0.20  52/100   v0.22  71/100
+sentences from ROOM / OWN VOICE echo: v0.20  923       v0.22   15      (18 phones without the USB card route)
+right input warning shown:            v0.20  45/100   v0.22  92/100
+admin timer wrong by > 1 h at day end: v0.20 100/100   v0.22   0/100
+v0.22 not translating (expected: no USB card = paused on purpose, mic held all session, server down + no model):
+   #1 ml card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=online killed=false
+   #3 tl card=USB_OK level=UNPLUGGED micBusy=17s server=ok model=STUCK killed=false
+   #4 ja card=NO_CARD level=WEAK micBusy=28s server=ok model=STUCK killed=false
+   #7 tl card=NO_CARD level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #10 ur card=NO_CARD level=NORMAL micBusy=0s server=ok model=12s killed=false
+   #13 ar card=NO_CARD level=NORMAL micBusy=0s server=ok model=83s killed=false
+   #17 tl card=NO_CARD level=NORMAL micBusy=ALL server=ok model=31s killed=false
+   #20 hi card=NO_CARD level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #24 tl card=NO_CARD level=WEAK micBusy=0s server=ok model=on phone killed=false
+   #28 tl card=NO_CARD level=NORMAL micBusy=0s server=ok model=14s killed=false
+   #30 ar card=MISROUTED level=NORMAL micBusy=ALL server=ok model=35s killed=false
+   #31 ar card=NO_CARD level=NORMAL micBusy=ALL server=ok model=171s killed=false
+   #36 ml card=NO_CARD level=NORMAL micBusy=0s server=DOWN model=online killed=false
+   #37 hi card=USB_OK level=WEAK micBusy=ALL server=ok model=14s killed=false
+   #41 ur card=MISROUTED level=WEAK micBusy=0s server=ok model=42s killed=false
+   #43 ja card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=STUCK killed=false
+   #47 ml card=NO_CARD level=NORMAL micBusy=1s server=ok model=online killed=false
+   #48 ar card=USB_OK level=UNPLUGGED micBusy=3s server=ok model=49s killed=false
+   #51 ur card=NO_CARD level=CLIPPING micBusy=0s server=ok model=on phone killed=false
+   #60 ja card=NO_CARD level=NORMAL micBusy=0s server=ok model=84s killed=false
+   #64 tl card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=on phone killed=false
+   #65 hi card=USB_OK level=NORMAL micBusy=ALL server=ok model=55s killed=false
+   #69 ur card=USB_OK level=NORMAL micBusy=ALL server=ok model=on phone killed=false
+   #70 ur card=USB_OK level=NORMAL micBusy=ALL server=ok model=on phone killed=false
+   #73 ja card=MISROUTED level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #80 tl card=NO_CARD level=NORMAL micBusy=0s server=ok model=STUCK killed=false
+   #81 ur card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=104s killed=false
+   #99 ar card=NO_CARD level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #100 tl card=USB_OK level=NORMAL micBusy=ALL server=ok model=on phone killed=false
+
+=== seed 7: 100 simulated phones, 10-minute exam each ===
+translating desktop English:          v0.20  38/100   v0.22  68/100
+sentences from ROOM / OWN VOICE echo: v0.20  926       v0.22   17      (20 phones without the USB card route)
+right input warning shown:            v0.20  36/100   v0.22  91/100
+admin timer wrong by > 1 h at day end: v0.20 100/100   v0.22   0/100
+v0.22 not translating (expected: no USB card = paused on purpose, mic held all session, server down + no model):
+   #3 ja card=NO_CARD level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #8 ja card=USB_OK level=NORMAL micBusy=ALL server=ok model=113s killed=false
+   #12 ur card=NO_CARD level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #14 ja card=NO_CARD level=NORMAL micBusy=0s server=ok model=88s killed=false
+   #16 tl card=MISROUTED level=WEAK micBusy=0s server=ok model=STUCK killed=false
+   #27 tl card=USB_OK level=NORMAL micBusy=ALL server=ok model=on phone killed=true
+   #28 ar card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=84s killed=false
+   #32 ar card=NO_CARD level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #33 ur card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=on phone killed=false
+   #34 ur card=USB_OK level=NORMAL micBusy=ALL server=ok model=on phone killed=false
+   #38 ml card=NO_CARD level=NORMAL micBusy=0s server=ok model=online killed=false
+   #41 ar card=USB_OK level=NORMAL micBusy=ALL server=ok model=on phone killed=true
+   #46 ja card=NO_CARD level=NORMAL micBusy=0s server=ok model=177s killed=false
+   #48 ja card=NO_CARD level=NORMAL micBusy=0s server=ok model=75s killed=false
+   #50 ar card=USB_OK level=NORMAL micBusy=ALL server=ok model=on phone killed=false
+   #51 hi card=NO_CARD level=CLIPPING micBusy=ALL server=ok model=on phone killed=false
+   #52 ur card=NO_CARD level=NORMAL micBusy=ALL server=ok model=on phone killed=false
+   #54 tl card=NO_CARD level=NORMAL micBusy=24s server=ok model=STUCK killed=false
+   #59 ar card=NO_CARD level=WEAK micBusy=0s server=ok model=on phone killed=false
+   #60 ur card=NO_CARD level=NORMAL micBusy=0s server=DOWN model=on phone killed=false
+   #66 hi card=NO_CARD level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #67 ar card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=on phone killed=false
+   #73 ja card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=112s killed=false
+   #75 hi card=NO_CARD level=CLIPPING micBusy=0s server=DOWN model=58s killed=true
+   #78 tl card=USB_OK level=UNPLUGGED micBusy=1s server=DOWN model=on phone killed=false
+   #82 ml card=NO_CARD level=WEAK micBusy=9s server=ok model=online killed=false
+   #83 hi card=USB_OK level=NORMAL micBusy=ALL server=ok model=on phone killed=false
+   #87 tl card=MISROUTED level=UNPLUGGED micBusy=ALL server=ok model=96s killed=false
+   #93 ur card=MISROUTED level=NORMAL micBusy=38s server=ok model=on phone killed=false
+   #96 ur card=NO_CARD level=NORMAL micBusy=3s server=ok model=on phone killed=false
+   #98 tl card=NO_CARD level=UNPLUGGED micBusy=0s server=ok model=on phone killed=false
+   #100 ml card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=online killed=false
+
+=== seed 1: 100 simulated phones, 10-minute exam each ===
+translating desktop English:          v0.20  46/100   v0.22  74/100
+sentences from ROOM / OWN VOICE echo: v0.20  678       v0.22   15      (18 phones without the USB card route)
+right input warning shown:            v0.20  45/100   v0.22  93/100
+admin timer wrong by > 1 h at day end: v0.20 100/100   v0.22   0/100
+v0.22 not translating (expected: no USB card = paused on purpose, mic held all session, server down + no model):
+   #3 tl card=USB_OK level=NORMAL micBusy=ALL server=ok model=141s killed=false
+   #12 ur card=NO_CARD level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #14 hi card=MISROUTED level=WEAK micBusy=ALL server=ok model=on phone killed=false
+   #26 ar card=MISROUTED level=NORMAL micBusy=32s server=ok model=55s killed=false
+   #36 ml card=MISROUTED level=WEAK micBusy=0s server=ok model=online killed=false
+   #37 ar card=NO_CARD level=WEAK micBusy=ALL server=DOWN model=on phone killed=false
+   #39 ml card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=online killed=false
+   #42 tl card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=112s killed=false
+   #43 ar card=USB_OK level=CLIPPING micBusy=ALL server=ok model=on phone killed=false
+   #44 hi card=MISROUTED level=WEAK micBusy=0s server=ok model=on phone killed=false
+   #49 ml card=USB_OK level=NORMAL micBusy=0s server=DOWN model=online killed=false
+   #50 hi card=MISROUTED level=NORMAL micBusy=0s server=ok model=96s killed=true
+   #54 tl card=NO_CARD level=NORMAL micBusy=0s server=ok model=STUCK killed=false
+   #56 ml card=MISROUTED level=NORMAL micBusy=ALL server=ok model=online killed=false
+   #59 hi card=NO_CARD level=NORMAL micBusy=0s server=ok model=STUCK killed=false
+   #60 tl card=USB_OK level=NORMAL micBusy=ALL server=ok model=on phone killed=false
+   #61 tl card=MISROUTED level=NORMAL micBusy=ALL server=ok model=STUCK killed=false
+   #68 ja card=MISROUTED level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #69 hi card=MISROUTED level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #76 ja card=NO_CARD level=UNPLUGGED micBusy=0s server=ok model=on phone killed=false
+   #79 ar card=MISROUTED level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #80 ar card=NO_CARD level=UNPLUGGED micBusy=0s server=ok model=on phone killed=false
+   #84 ja card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=91s killed=false
+   #88 ar card=MISROUTED level=NORMAL micBusy=0s server=ok model=162s killed=false
+   #89 ar card=MISROUTED level=NORMAL micBusy=23s server=ok model=on phone killed=false
+   #95 ml card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=online killed=false
+
+=== seed 2: 100 simulated phones, 10-minute exam each ===
+translating desktop English:          v0.20  46/100   v0.22  72/100
+sentences from ROOM / OWN VOICE echo: v0.20  741       v0.22   20      (20 phones without the USB card route)
+right input warning shown:            v0.20  49/100   v0.22  99/100
+admin timer wrong by > 1 h at day end: v0.20 100/100   v0.22   0/100
+v0.22 not translating (expected: no USB card = paused on purpose, mic held all session, server down + no model):
+   #1 tl card=NO_CARD level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #3 ja card=MISROUTED level=WEAK micBusy=0s server=ok model=STUCK killed=false
+   #4 hi card=MISROUTED level=WEAK micBusy=0s server=ok model=117s killed=false
+   #5 ur card=NO_CARD level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #6 ml card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=online killed=false
+   #7 ja card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=STUCK killed=false
+   #11 hi card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=9s killed=false
+   #13 ur card=MISROUTED level=UNPLUGGED micBusy=0s server=ok model=on phone killed=false
+   #22 ar card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=on phone killed=false
+   #23 ar card=NO_CARD level=WEAK micBusy=30s server=ok model=on phone killed=false
+   #26 ur card=MISROUTED level=NORMAL micBusy=0s server=ok model=195s killed=false
+   #42 tl card=MISROUTED level=NORMAL micBusy=0s server=ok model=23s killed=false
+   #43 ar card=MISROUTED level=NORMAL micBusy=0s server=ok model=59s killed=false
+   #45 ur card=USB_OK level=UNPLUGGED micBusy=14s server=ok model=18s killed=false
+   #46 hi card=NO_CARD level=CLIPPING micBusy=0s server=ok model=180s killed=false
+   #47 hi card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=on phone killed=false
+   #51 ml card=USB_OK level=UNPLUGGED micBusy=0s server=ok model=online killed=false
+   #55 ja card=MISROUTED level=UNPLUGGED micBusy=0s server=ok model=STUCK killed=true
+   #58 ml card=USB_OK level=NORMAL micBusy=0s server=DOWN model=online killed=false
+   #63 ja card=NO_CARD level=NORMAL micBusy=ALL server=ok model=on phone killed=false
+   #67 tl card=MISROUTED level=NORMAL micBusy=1s server=ok model=on phone killed=false
+   #74 tl card=NO_CARD level=NORMAL micBusy=0s server=ok model=140s killed=false
+   #77 hi card=NO_CARD level=NORMAL micBusy=0s server=ok model=198s killed=false
+   #80 ja card=MISROUTED level=WEAK micBusy=0s server=ok model=94s killed=false
+   #82 tl card=NO_CARD level=NORMAL micBusy=0s server=ok model=on phone killed=false
+   #90 tl card=NO_CARD level=NORMAL micBusy=33s server=ok model=on phone killed=false
+   #91 tl card=NO_CARD level=UNPLUGGED micBusy=0s server=ok model=on phone killed=false
+   #100 ur card=MISROUTED level=NORMAL micBusy=0s server=ok model=49s killed=false
+

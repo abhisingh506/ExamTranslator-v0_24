@@ -1,0 +1,23 @@
+# /etc/systemd/system/exam-api.service
+[Unit]
+Description=Exam Translator API
+After=network.target
+
+[Service]
+Type=simple
+User=examapi
+Group=examapi
+WorkingDirectory=/opt/exam-api
+EnvironmentFile=/etc/exam-api.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server.js
+Restart=always
+RestartSec=3
+# hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/exam-api/data
+
+[Install]
+WantedBy=multi-user.target

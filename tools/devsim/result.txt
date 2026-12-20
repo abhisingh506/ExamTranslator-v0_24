@@ -1,0 +1,104 @@
+#    lng phone faults                                                   | v0.20 (old)                | v0.21 (new)
+1    hi  download 80s                                                   | OK after  65.0s            | OK after   0.0s
+2    ar  VR+MIC blocked, download 21s                                   | FAIL: v0.20: waits for INP | OK after   0.0s
+3    ur  model arrives 154s, callback LOST                              | FAIL: v0.20: model never r | OK after   0.0s
+4    ja  mic busy all session, model on phone                           | FAIL: v0.20: waits for INP | FAIL: mic never opened (held all session) ? warning shown, keeps tryin
+5    ur  download 77s                                                   | OK after  60.0s            | OK after   0.0s
+6    ur  mic busy all session, download 86s                             | FAIL: v0.20: waits for INP | FAIL: mic never opened (held all session) ? warning shown, keeps tryin
+7    ja  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+8    ja  download STUCK                                                 | FAIL: v0.20: model never r | OK after   0.0s
+9    tl  download STUCK (retry fixes)                                   | FAIL: v0.20: model never r | OK after   0.0s
+10   ml                                                                 | OK after   0.0s            | OK after   0.0s
+11   ar  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+12   hi  mic busy 32s, download 31s                                     | OK after  15.0s            | OK after  12.6s
+13   ja  mic busy 43s, model on phone                                   | FAIL: v0.20: waits for INP | OK after  24.6s
+14   hi  model on phone, server/provider DOWN                           | OK after   0.0s            | OK after   0.0s
+15   ur  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+16   ur  mic busy 2s, model on phone                                    | OK after   0.0s            | OK after   0.0s
+17   ja  model arrives 55s, callback LOST                               | FAIL: v0.20: model never r | OK after   0.0s
+18   tl  mic busy 38s, model arrives 120s, callback LOST                | FAIL: v0.20: model never r | OK after  21.6s
+19   ur  mic busy 33s, model on phone                                   | FAIL: v0.20: waits for INP | OK after  15.6s
+20   ur  mic busy 2s, model arrives 156s, callback LOST                 | FAIL: v0.20: model never r | OK after   0.0s
+21   tl  mic busy 23s, VR+MIC blocked, download 24s                     | FAIL: v0.20: waits for INP | OK after   6.6s
+22   ja  mic busy 31s, model on phone                                   | FAIL: v0.20: waits for INP | OK after  12.6s
+23   hi  mic busy 9s, model arrives 82s, callback LOST                  | FAIL: v0.20: model never r | OK after   0.0s
+24   ml                                                                 | OK after   0.0s            | OK after   0.0s
+25   ml                                                                 | OK after   0.0s            | OK after   0.0s
+26   ur  big buffer refused, download STUCK (retry fixes)               | FAIL: v0.20: model never r | OK after   0.7s
+27   ar  download STUCK, server/provider DOWN                           | FAIL: v0.20: model never r | FAIL: never starts
+28   ml  mic busy 22s                                                   | FAIL: v0.20: waits for INP | OK after   3.7s
+29   hi  mic busy 8s, VR+MIC blocked, model on phone                    | FAIL: v0.20: waits for INP | OK after   0.0s
+30   ml                                                                 | OK after   0.0s            | OK after   0.0s
+31   ar  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+32   ar  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+33   ml                                                                 | OK after   0.0s            | OK after   0.0s
+34   ur  mic busy 14s, download STUCK (retry fixes)                     | FAIL: v0.20: model never r | OK after   0.0s
+35   ja  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+36   ur  download STUCK                                                 | FAIL: v0.20: model never r | OK after   0.0s
+37   hi  mic busy all session, model on phone                           | FAIL: v0.20: waits for INP | FAIL: mic never opened (held all session) ? warning shown, keeps tryin
+38   tl  download 88s, server/provider DOWN                             | OK after  70.0s            | OK after  70.0s
+39   ja  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+40   tl  download 21s                                                   | OK after   5.0s            | OK after   0.0s
+41   ml                                                                 | OK after   0.0s            | OK after   0.0s
+42   ml  VR+MIC blocked                                                 | FAIL: v0.20: waits for INP | OK after   0.0s
+43   tl  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+44   ur  mic busy 20s, model on phone                                   | FAIL: v0.20: waits for INP | OK after   0.7s
+45   ar  download 29s                                                   | OK after  10.0s            | OK after   0.0s
+46   ar  mic busy 4s, model on phone                                    | OK after   0.0s            | OK after   0.0s
+47   hi  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+48   ur  model on phone, server/provider DOWN                           | OK after   0.0s            | OK after   0.0s
+49   hi  USB route fails, model on phone                                | FAIL: v0.20: waits for INP | OK after   0.7s
+50   hi  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+51   ur  model arrives 191s, callback LOST                              | FAIL: v0.20: model never r | OK after   0.0s
+52   ar  download 62s                                                   | OK after  45.0s            | OK after   0.0s
+53   ur  model arrives 190s, callback LOST                              | FAIL: v0.20: model never r | OK after   0.0s
+54   ml                                                                 | OK after   0.0s            | OK after   0.0s
+55   ml  mic busy 40s                                                   | FAIL: v0.20: waits for INP | OK after  21.6s
+56   ml  mic busy 22s                                                   | FAIL: v0.20: waits for INP | OK after   3.7s
+57   tl  download STUCK                                                 | FAIL: v0.20: model never r | OK after   0.0s
+58   tl  download 49s                                                   | OK after  30.0s            | OK after   0.0s
+59   ur  mic busy 5s, model on phone                                    | OK after   0.0s            | OK after   0.0s
+60   tl  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+61   tl  mic busy all session, download 78s, server/provider DOWN       | FAIL: v0.20: waits for INP | FAIL: mic never opened (held all session) ? warning shown, keeps tryin
+62   ml                                                                 | OK after   0.0s            | OK after   0.0s
+63   ur  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+64   ml                                                                 | OK after   0.0s            | OK after   0.0s
+65   tl  mic busy 31s, model arrives 82s, callback LOST                 | FAIL: v0.20: model never r | OK after  12.6s
+66   ur  model arrives 189s, callback LOST                              | FAIL: v0.20: model never r | OK after   0.0s
+67   ja  mic busy 34s, model arrives 31s, callback LOST                 | FAIL: v0.20: model never r | OK after  15.6s
+68   ja  mic busy 30s, model on phone                                   | FAIL: v0.20: waits for INP | OK after  12.6s
+69   tl  big buffer refused, USB route fails, model on phone            | FAIL: v0.20: waits for INP | OK after   0.7s
+70   ur  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+71   ja  download 22s                                                   | OK after   5.0s            | OK after   0.0s
+72   ml                                                                 | OK after   0.0s            | OK after   0.0s
+73   ja  mic busy 1s, model on phone                                    | OK after   0.0s            | OK after   0.0s
+74   ur  mic busy 8s, download 82s                                      | OK after  65.0s            | OK after   0.0s
+75   hi  mic busy 16s, model on phone                                   | OK after   0.0s            | OK after   0.0s
+76   ml  mic busy all session                                           | FAIL: v0.20: waits for INP | FAIL: mic never opened (held all session) ? warning shown, keeps tryin
+77   tl  download 50s                                                   | OK after  35.0s            | OK after   0.0s
+78   ar  mic busy 18s, download 93s                                     | OK after  75.0s            | OK after   0.0s
+79   tl  mic busy 16s, model on phone                                   | OK after   0.0s            | OK after   0.0s
+80   tl  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+81   ur  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+82   ml  mic busy 12s, big buffer refused                               | FAIL: v0.20: waits for INP | OK after   0.7s
+83   tl  VR+MIC blocked, download STUCK (retry fixes)                   | FAIL: v0.20: model never r | OK after   0.0s
+84   ur  download 11s                                                   | OK after   0.0s            | OK after   0.0s
+85   ur  download 63s                                                   | OK after  45.0s            | OK after   0.0s
+86   ja  mic busy 39s, big buffer refused, download 47s                 | FAIL: v0.20: waits for INP | OK after  21.6s
+87   ur  VR+MIC blocked, download 51s, server/provider DOWN             | FAIL: v0.20: waits for INP | OK after  35.0s
+88   ar  model arrives 79s, callback LOST                               | FAIL: v0.20: model never r | OK after   0.0s
+89   ar  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+90   ar  mic busy all session, model on phone                           | FAIL: v0.20: waits for INP | FAIL: mic never opened (held all session) ? warning shown, keeps tryin
+91   ar  mic busy all session, download 93s                             | FAIL: v0.20: waits for INP | FAIL: mic never opened (held all session) ? warning shown, keeps tryin
+92   ml  mic busy 30s                                                   | FAIL: v0.20: waits for INP | OK after  12.6s
+93   hi  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+94   hi  mic busy 21s, download 16s                                     | FAIL: v0.20: waits for INP | OK after   1.9s
+95   tl  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+96   ar  download 62s                                                   | OK after  45.0s            | OK after   0.0s
+97   tl  model on phone                                                 | OK after   0.0s            | OK after   0.0s
+98   ar  VR+MIC blocked, USB route fails, model on phone                | FAIL: v0.20: waits for INP | OK after   0.7s
+99   ar  mic busy 3s, VR+MIC blocked, download STUCK (retry fixes)      | FAIL: v0.20: model never r | OK after   0.0s
+100  ar  mic busy all session, VR+MIC blocked, download STUCK           | FAIL: v0.20: model never r | FAIL: mic never opened (held all session) ? warning shown, keeps tryin
+
+v0.20: 52/100 phones translate within 10 min, 48 need a manual fix; time START->ready median 0.0s, p90 45.0s
+v0.21: 91/100 phones translate within 10 min; time START->ready median 0.0s, p90 12.6s

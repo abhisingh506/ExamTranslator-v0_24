@@ -1,0 +1,14 @@
+{
+  "name": "exam-translator-api",
+  "version": "1.0.0",
+  "description": "Auth + session API for Exam Translator",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22.13"
+  }
+}
